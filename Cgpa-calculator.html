@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<div class="pretty-border">
+    <title>The CGPA of the student</title>
+</div>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #d4f017a3;
+            color: #0f0e0e;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #fb0000;
+            font-size: xx-large;
+        }
+
+        .pretty-border {
+            border: 3px solid #4CAF50;
+            padding: 20px;
+            width: 200px;
+            font-weight: bold;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(10, 241, 72, 0.15);
+        }
+
+        input[type="number"] {
+            width: 150px;
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        button {
+            display: block;
+            width: 200px;
+            padding: 10px;
+            margin: 20px auto;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #07cb83;
+        }
+
+        #input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        #input-table {
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(10, 241, 72, 0.15);
+            width: 60%;
+            background-color: #6995c47e;
+            font-size: x-large;
+        }
+
+        #input-table th,
+        #input-table td {
+            border: 1px solid #ccc;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: larger;
+        }
+    </style>
+</head>
+
+<body>
+    <h1><strong>🎓 CGPA Calculator</strong></h1>
+    <div id="input-container">
+        <table id="input-table">
+            <tr>
+                <th>Credit</th>
+                <th>Grade</th>
+            </tr>
+        </table>
+    </div>
+    <script>
+        const numSubjects = 5;
+        const subjectData = Array.from({ length: numSubjects }, () => [null, null]);
+        const table = document.getElementById("input-table");
+        for (let i = 0; i < numSubjects; i++) {
+            const row = document.createElement("tr");
+            // Credit input
+            const creditCell = document.createElement("td");
+            const credit = document.createElement("input");
+            credit.type = "number";
+            credit.placeholder = "📚 Credit";
+            credit.id = `credit${i}`;
+            credit.oninput = function () {
+                subjectData[i][1] = Number(credit.value);
+            };
+            creditCell.appendChild(credit);
+            row.appendChild(creditCell);
+
+            // Grade input
+            const gradeCell = document.createElement("td");
+            const grade = document.createElement("input");
+            grade.type = "number";
+            grade.placeholder = "⭐ Grade";
+            grade.id = `grade${i}`;
+            grade.oninput = function () {
+                subjectData[i][0] = Number(grade.value);
+            };
+            gradeCell.appendChild(grade);
+            row.appendChild(gradeCell);
+
+            table.appendChild(row);
+        }
+        function calculateCGPA() {
+            let totalGradePoints = 0;
+            let totalCredits = 0;
+            for (let i = 0; i < numSubjects; i++) {
+                const [grade, credit] = subjectData[i];
+                if (grade !== null && credit !== null) {
+                    totalGradePoints += grade * credit;
+                    totalCredits += credit;
+                }
+            }
+            const cgpa = totalCredits > 0 ? ((totalGradePoints / totalCredits) * (0.1)).toFixed(2) : 0;
+            alert(`The CGPA of the student is: ${cgpa}`);
+        }
+        const calculateButton = document.createElement("button");
+        calculateButton.textContent = "🧮 Calculate CGPA";
+        calculateButton.onclick = calculateCGPA;
+        document.body.appendChild(calculateButton);
+    </script>
+</body>
+<footer>
+    <p style="text-align: center; font-size: 18px; color: #090202;">Developed by</p>
+    <p style="text-align: center; font-size: 18px; color: #2c04f7;"><strong>SAIDHIRAJ</strong></p>
+    <p style="text-align: center; font-size: 16px; color: #0f0e0e;">© 2025 All rights reserved</p>
+</footer>
+
+</html>

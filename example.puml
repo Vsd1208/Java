@@ -1,0 +1,34 @@
+@startuml
+title Class Diagram - Online Shopping System
+
+class Product {
+    - String name
+    - double price
+    + Product(String name, double price)
+    + void showDetails()
+    + String getName()
+}
+
+class Order {
+    - String orderId
+    - List<Product> products
+    + Order(String orderId)
+    + void addProduct(Product product)
+    + void showOrderDetails()
+    + String getOrderId()
+}
+
+class Customer {
+    - String name
+    - String email
+    - List<Order> orders
+    + Customer(String name, String email)
+    + void placeOrder(Order order)
+    + void showCustomerOrders()
+}
+
+' Relationships
+Customer "1" --> "many" Order : places >
+Order "1" *-- "many" Product : contains >
+
+@enduml

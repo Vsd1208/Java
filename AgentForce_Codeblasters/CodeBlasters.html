@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Language AI PR Reviewer with Copilot</title>
+    <style>
+        :root { 
+            --primary-color: rgb(106, 8, 162);
+            --primary-dark: #1d4ed8;
+            --secondary-color: #64748b;
+            --success-color: #16a34a;
+            --warning-color: #d97706;
+            --error-color: #dc2626;
+            --critical-color: #7c2d12;
+            --background: #ffe7fc;
+            --surface: #d0449d;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: #911ebe;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --copilot-color: #7c3aed;
+            --copilot-bg: rgba(124, 58, 237, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .main-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 5px solid var(--border);
+        }
+
+        .platform-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--background);
+            padding: 0.25rem;
+            border-radius: 8px;
+        }
+
+        .platform-tab {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            color: var(--text-primary);
+        }
+
+        .platform-tab:focus {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        .platform-tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        .platform-tab:hover:not(.active) {
+            background: rgb(106, 8, 162);
+            color: white;
+        }
+
+        .copilot-integration {
+            background: var(--copilot-bg);
+            border: 2px solid var(--copilot-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .copilot-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .copilot-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--copilot-color);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .copilot-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .copilot-status.connected {
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+        }
+
+        .copilot-status.disconnected {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 200px;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .form-input, .form-textarea, .form-select {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+            background: white;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgb(37 99 235 / 0.1);
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        }
+
+        .code-textarea {
+            min-height: 300px;
+        }
+
+        .platform-content {
+            display: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .platform-content.active {
+            display: block;
+        }
+
+        .platform-info {
+            background: var(--background);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .demo-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .demo-label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .demo-btn {
+            padding: 0.75rem;
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: left;
+            transition: all 0.2s;
+            color: var(--text-primary);
+        }
+
+        .demo-btn:hover {
+            border-color: var(--primary-color);
+            background: rgb(244, 161, 246);
+            transform: translateY(-1px);
+        }
+
+        .analyze-btn {
+            background: rgb(106, 4, 121);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            margin: 0 auto;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .summary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .summary-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .score-display {
+            text-align: center;
+        }
+
+        .score-number {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .summary-badges {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .badge.critical { background: rgb(247, 206, 3); color: var(--critical-color);}
+        .badge.high { background: rgb(249, 3, 3); color: white; }
+        .badge.medium { background: rgb(170, 240, 6); color: var(--primary-color); }
+        .badge.low { background: rgb(18, 244, 2); color: white; }
+
+        .issues-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .issue-card {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .issue-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .issue-card.critical { border-left-color:rgb(247, 206, 3) ; }
+        .issue-card.high { border-left-color:rgb(249, 3, 3); }
+        .issue-card.medium { border-left-color:rgb(170, 240, 6) ; }
+        .issue-card.low { border-left-color: rgb(18, 244, 2); }
+
+        .issue-card.fixed {
+            opacity: 0.7;
+            border-left-color: var(--success-color) !important;
+        }
+
+        .issue-card.fixed::after {
+            content: "✅ FIXED";
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--success-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .issue-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .issue-meta {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .issue-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .code-block {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 0.85rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .code-line {
+            margin: 0.25rem 0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .code-line.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid var(--error-color);
+        }
+
+        .line-number {
+            color: var(--text-secondary);
+            margin-right: 1rem;
+            font-weight: bold;
+            min-width: 30px;
+            display: inline-block;
+        }
+
+        .suggestion {
+            background: rgba(124, 58, 237, 0.05);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .suggestion-title {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .no-issues {
+            text-align: center;
+            padding: 2rem;
+            color: var(--success-color);
+        }
+
+        .no-issues-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .copilot-suggestions {
+            background: var(--background);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border: 2px solid var(--copilot-color);
+            display: none;
+        }
+
+        .copilot-suggestions h3 {
+            color: var(--copilot-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .suggestion-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--copilot-color);
+            transition: transform 0.2s;
+        }
+
+        .suggestion-item:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .suggestion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .suggestion-type {
+            background: var(--copilot-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .copilot-code {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 0.85rem;
+            margin: 0.5rem 0;
+            overflow-x: auto;
+            position: relative;
+            white-space: pre-wrap;
+        }
+
+        .apply-suggestion-btn {
+            background: var(--copilot-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+        }
+
+        .apply-suggestion-btn:hover:not(.applied) {
+            background: #6d28d9;
+            transform: translateY(-1px);
+        }
+
+        .apply-suggestion-btn.applied {
+            background: var(--success-color);
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--error-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: none;
+        }
+
+        .language-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .language-card {
+            background: var(--background);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .language-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .language-features {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: var(--shadow);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .notification.success {
+            background: var(--success-color);
+        }
+
+        .notification.error {
+            background: var(--error-color);
+        }
+
+        .notification.info {
+            background: var(--primary-color);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .demo-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .issue-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+
+            .summary-header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .language-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Multi-Language AI PR Reviewer</h1>
+            <p>Advanced code analysis for 15+ programming languages with AI-powered suggestions</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Language Support Information -->
+            <div class="language-stats">
+                <div class="language-card">
+                    <div class="language-name">🚀 Supported Languages</div>
+                    <div class="language-features">JavaScript, TypeScript, Python, Java, C#, PHP, Ruby, Go, Rust, Kotlin, Swift, C++, SQL, HTML, CSS</div>
+                </div>
+                <div class="language-card">
+                    <div class="language-name">🔍 Analysis Features</div>
+                    <div class="language-features">Security vulnerabilities, Performance issues, Logic errors, Code quality, Best practices</div>
+                </div>
+                <div class="language-card">
+                    <div class="language-name">🤖 AI Capabilities</div>
+                    <div class="language-features">Intelligent suggestions, Auto-fix recommendations, Context-aware analysis, Multi-language support</div>
+                </div>
+            </div>
+
+            <!-- Copilot Integration -->
+            <div class="copilot-integration">
+                <div class="copilot-header">
+                    <div class="copilot-logo">🐙</div>
+                    <div>
+                        <h3 style="margin: 0; color: var(--copilot-color);">AI Code Analysis Engine</h3>
+                        <p style="margin: 0.25rem 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">
+                            Advanced pattern recognition and intelligent code suggestions
+                        </p>
+                    </div>
+                </div>
+
+                <div class="copilot-status connected" id="ai-status">
+                    <span>✅</span>
+                    <span>AI Analysis: Active (Multi-language support enabled)</span>
+                </div>
+            </div>
+
+            <!-- Platform Tabs -->
+            <div class="platform-tabs" role="tablist">
+                <button class="platform-tab active" data-platform="direct" role="tab">
+                    Direct Analysis
+                </button>
+                <button class="platform-tab" data-platform="github" role="tab">
+                    GitHub Integration
+                </button>
+                <button class="platform-tab" data-platform="file" role="tab">
+                    File Upload
+                </button>
+            </div>
+
+            <!-- Direct Analysis Panel -->
+            <div id="direct-panel" class="platform-content active">
+                <div class="platform-info">
+                    <strong>Direct Code Analysis:</strong> Paste your code directly for instant analysis across all supported languages.
+                </div>
+            </div>
+
+            <!-- GitHub Integration Panel -->
+            <div id="github-panel" class="platform-content">
+                <div class="platform-info">
+                    <strong>GitHub Integration:</strong> Analyze pull requests directly from GitHub repositories.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">GitHub Repository URL or PR Link</label>
+                    <input type="text" class="form-input" id="github-url" 
+                           placeholder="https://github.com/owner/repo/pull/123">
+                </div>
+            </div>
+
+            <!-- File Upload Panel -->
+            <div id="file-panel" class="platform-content">
+                <div class="platform-info">
+                    <strong>File Upload:</strong> Upload source code files for comprehensive analysis.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Upload Code Files</label>
+                    <input type="file" class="form-input" id="file-input" 
+                           multiple accept=".js,.ts,.py,.java,.cs,.php,.rb,.go,.rs,.kt,.swift,.cpp,.cc,.h,.sql,.html,.css">
+                </div>
+            </div>
+
+            <!-- Demo Examples -->
+            <div class="demo-section">
+                <div class="demo-label">Quick Demo Examples (Multi-Language):</div>
+                <div class="demo-grid">
+                    <button class="demo-btn" onclick="loadDemo('javascript-security')">
+                        🔒 JavaScript Security<br>
+                        <small>SQL injection, XSS vulnerabilities</small>
+                    </button>
+                    <button class="demo-btn" onclick="loadDemo('python-performance')">
+                        ⚡ Python Performance<br>
+                        <small>Loop optimization, memory usage</small>
+                    </button>
+                    <button class="demo-btn" onclick="loadDemo('java-logic')">
+                        🧠 Java Logic Errors<br>
+                        <small>Null checks, exception handling</small>
+                    </button>
+                    <button class="demo-btn" onclick="loadDemo('csharp-best-practices')">
+                        ✨ C# Best Practices<br>
+                        <small>SOLID principles, async patterns</small>
+                    </button>
+                    <button class="demo-btn" onclick="loadDemo('sql-optimization')">
+                        📊 SQL Optimization<br>
+                        <small>Query performance, indexing</small>
+                    </button>
+                    <button class="demo-btn" onclick="loadDemo('mixed-languages')">
+                        🌐 Multi-Language<br>
+                        <small>Full-stack code analysis</small>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Error message container -->
+            <div id="error-message" class="error-message" role="alert"></div>
+
+            <!-- Input Form -->
+            <div class="form-grid">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="commitMessage">Description/Commit Message</label>
+                        <textarea id="commitMessage" class="form-textarea" 
+                                  placeholder="Describe your changes or provide context..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="language">Primary Language</label>
+                        <select id="language" class="form-select">
+                            <option value="auto">🤖 Auto-Detect</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                            <option value="csharp">C#</option>
+                            <option value="php">PHP</option>
+                            <option value="ruby">Ruby</option>
+                            <option value="go">Go</option>
+                            <option value="rust">Rust</option>
+                            <option value="kotlin">Kotlin</option>
+                            <option value="swift">Swift</option>
+                            <option value="cpp">C++</option>
+                            <option value="sql">SQL</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="codeChanges">Code to Analyze</label>
+                    <textarea id="codeChanges" class="form-textarea code-textarea" 
+                              placeholder="Paste your code here for analysis..."></textarea>
+                </div>
+            </div>
+
+            <button class="analyze-btn" onclick="analyzeCode()">
+                <div class="spinner"></div>
+                <span>🚀 Analyze Code</span>
+            </button>
+
+            <!-- Copilot Suggestions -->
+            <div id="copilot-suggestions" class="copilot-suggestions">
+                <h3><span class="copilot-logo" style="width: 24px; height: 24px; font-size: 0.75rem;">🤖</span>AI Suggestions</h3>
+                <div id="suggestions-list"></div>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <div class="summary-card" id="summary"></div>
+                <div class="issues-list" id="issues"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentPlatform = 'direct';
+        let isAnalyzing = false;
+        let currentCode = '';
+        let detectedLanguages = [];
+        let currentAnalysis = null;
+
+        // Enhanced language patterns for comprehensive multi-language support
+        const languagePatterns = {
+            javascript: {
+                security: [
+                    {
+                        pattern: /SELECT.*FROM.*WHERE.*(\$\{.*\}|['"`].*\+.*['"`])/gi,
+                        severity: 'critical',
+                        title: 'SQL Injection Vulnerability',
+                        description: 'Dynamic SQL construction allows injection attacks.',
+                        suggestion: 'Use parameterized queries or prepared statements.',
+                        score: -25
+                    },
+                    {
+                        pattern: /innerHTML\s*[=+]\s*.*(\+|\$\{)/gi,
+                        severity: 'high',
+                        title: 'XSS Vulnerability',
+                        description: 'Direct HTML insertion can lead to cross-site scripting.',
+                        suggestion: 'Use textContent, createElement, or sanitization libraries.',
+                        score: -20
+                    },
+                    {
+                        pattern: /eval\s*\(|Function\s*\(.*\)/gi,
+                        severity: 'critical',
+                        title: 'Code Injection Risk',
+                        description: 'Dynamic code execution is extremely dangerous.',
+                        suggestion: 'Remove eval() usage. Use JSON.parse() or safer alternatives.',
+                        score: -30
+                    }
+                ],
+                performance: [
+                    {
+                        pattern: /for\s*\([^)]*\)\s*\{[^}]*(?:querySelector|getElementById)[^}]*\}/gi,
+                        severity: 'medium',
+                        title: 'DOM Queries in Loop',
+                        description: 'DOM queries inside loops impact performance.',
+                        suggestion: 'Cache DOM elements outside the loop.',
+                        score: -12
+                    }
+                ],
+                logic: [
+                    {
+                        pattern: /if\s*\([^)]*=[^=]/g,
+                        severity: 'high',
+                        title: 'Assignment in Condition',
+                        description: 'Assignment operator used instead of comparison.',
+                        suggestion: 'Use === for strict equality comparison.',
+                        score: -18
+                    }
+                ]
+            },
+            python: {
+                security: [
+                    {
+                        pattern: /cursor\.execute\s*\(\s*[f]?['"`].*%[sd].*['"`]\s*%/gi,
+                        severity: 'critical',
+                        title: 'SQL Injection Vulnerability',
+                        description: 'String formatting in SQL queries allows injection.',
+                        suggestion: 'Use parameterized queries with placeholders.',
+                        score: -25
+                    },
+                    {
+                        pattern: /exec\s*\(|eval\s*\(/gi,
+                        severity: 'critical',
+                        title: 'Code Injection Risk',
+                        description: 'Dynamic code execution poses security risks.',
+                        suggestion: 'Avoid exec() and eval(). Use safer alternatives.',
+                        score: -30
+                    }
+                ],
+                performance: [
+                    {
+                        pattern: /for\s+\w+\s+in\s+range\s*\(\s*len\s*\(/gi,
+                        severity: 'medium',
+                        title: 'Inefficient Loop Pattern',
+                        description: 'Using range(len()) is less Pythonic and slower.',
+                        suggestion: 'Use enumerate() or direct iteration.',
+                        score: -8
+                    }
+                ],
+                logic: [
+                    {
+                        pattern: /except\s*:\s*pass/gi,
+                        severity: 'high',
+                        title: 'Bare Exception Handling',
+                        description: 'Catching all exceptions silently hides errors.',
+                        suggestion: 'Catch specific exceptions and handle appropriately.',
+                        score: -15
+                    }
+                ]
+            },
+            java: {
+                security: [
+                    {
+                        pattern: /Statement.*executeQuery\s*\(\s*['"`].*\+.*['"`]/gi,
+                        severity: 'critical',
+                        title: 'SQL Injection Vulnerability',
+                        description: 'String concatenation in SQL queries allows injection.',
+                        suggestion: 'Use PreparedStatement with parameterized queries.',
+                        score: -25
+                    }
+                ],
+                logic: [
+                    {
+                        pattern: /catch\s*\([^)]*Exception[^)]*\)\s*\{\s*\}/gi,
+                        severity: 'high',
+                        title: 'Empty Exception Handler',
+                        description: 'Empty catch blocks hide important errors.',
+                        suggestion: 'Log exceptions or handle them appropriately.',
+                        score: -15
+                    },
+                    {
+                        pattern: /\.equals\s*\(\s*null\s*\)/gi,
+                        severity: 'high',
+                        title: 'Null Comparison Error',
+                        description: 'Calling equals() on null will throw NullPointerException.',
+                        suggestion: 'Use Objects.equals() or null-check first.',
+                        score: -12
+                    }
+                ]
+            },
+            sql: {
+                performance: [
+                    {
+                        pattern: /SELECT\s+\*\s+FROM/gi,
+                        severity: 'medium',
+                        title: 'Select All Columns',
+                        description: 'SELECT * retrieves unnecessary data and impacts performance.',
+                        suggestion: 'Specify only required columns in SELECT statement.',
+                        score: -8
+                    },
+                    {
+                        pattern: /ORDER\s+BY.*RAND\(\)/gi,
+                        severity: 'high',
+                        title: 'Random Order Performance Issue',
+                        description: 'ORDER BY RAND() is extremely slow on large datasets.',
+                        suggestion: 'Use application-level randomization or alternative methods.',
+                        score: -15
+                    }
+                ],
+                logic: [
+                    {
+                        pattern: /WHERE.*=\s*NULL/gi,
+                        severity: 'high',
+                        title: 'Incorrect NULL Comparison',
+                        description: 'Cannot use = operator with NULL values.',
+                        suggestion: 'Use IS NULL or IS NOT NULL for NULL comparisons.',
+                        score: -12
+                    }
+                ]
+            }
+        };
+
+        // Language detection patterns
+        const languageDetection = {
+            javascript: [
+                /function\s+\w+\s*\(/,
+                /const\s+\w+\s*=/,
+                /let\s+\w+\s*=/,
+                /var\s+\w+\s*=/,
+                /=>\s*\{/,
+                /console\.log/,
+                /document\./
+            ],
+            python: [
+                /def\s+\w+\s*\(/,
+                /class\s+\w+/,
+                /import\s+\w+/,
+                /print\s*\(/,
+                /if\s+__name__\s*==\s*['""]__main__['""]:/
+            ],
+            java: [
+                /public\s+class\s+\w+/,
+                /public\s+static\s+void\s+main/,
+                /System\.out\.println/,
+                /catch\s*\(\s*\w+Exception/
+            ],
+            sql: [
+                /SELECT\s+.*FROM/i,
+                /INSERT\s+INTO/i,
+                /UPDATE\s+.*SET/i,
+                /WHERE\s+/i
+            ]
+        };
+
+        // Demo data for different languages and scenarios
+        const demos = {
+            'javascript-security': {
+                commit: "feat: Add user authentication system",
+                language: "javascript",
+                code: `// JavaScript Security Issues Demo
+app.post('/login', (req, res) => {
+    const { username, password } = req.body;
+    
+    // SQL Injection vulnerability
+    const query = \`SELECT * FROM users WHERE username = '\${username}' AND password = '\${password}'\`;
+    
+    db.query(query, (err, results) => {
+        if (results.length > 0) {
+            // XSS vulnerability
+            document.getElementById('welcome').innerHTML = 'Welcome ' + username;
+            
+            // Code injection risk
+            const userScript = req.body.script;
+            eval(userScript); // Dangerous!
+            
+            res.json({ success: true });
+        }
+    });
+});`
+            },
+            'python-performance': {
+                commit: "perf: Optimize data processing functions",
+                language: "python",
+                code: `# Python Performance Issues Demo
+def process_user_data(users):
+    result = []
+    
+    # Inefficient loop pattern
+    for i in range(len(users)):
+        user = users[i]
+        result.append(process_single_user(user))
+    
+    return result
+
+# Bare exception handling
+def load_config():
+    try:
+        with open('config.json') as f:
+            return json.load(f)
+    except:
+        pass  # Silent failure`
+            },
+            'java-logic': {
+                commit: "fix: Improve error handling and null safety",
+                language: "java",
+                code: `// Java Logic Issues Demo
+public class UserService {
+    
+    public User findUser(String id) {
+        try {
+            User user = database.findById(id);
+            // Null comparison error
+            if (user.equals(null)) {
+                return null;
+            }
+            return user;
+        } catch (Exception e) {
+            // Empty catch block - silently ignoring errors
+        }
+        return null;
+    }
+    
+    // SQL Injection vulnerability
+    public List<User> searchUsers(String searchTerm) {
+        String sql = "SELECT * FROM users WHERE name LIKE '%" + searchTerm + "%'";
+        return executeQuery(sql);
+    }
+}`
+            },
+            'csharp-best-practices': {
+                commit: "refactor: Apply C# best practices",
+                language: "csharp",
+                code: `// C# Best Practices Demo
+public class UserService
+{
+    private readonly IUserRepository _repository;
+    
+    public UserService(IUserRepository repository)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    }
+    
+    public async Task<User> GetUserAsync(int userId)
+    {
+        try
+        {
+            var user = await _repository.GetByIdAsync(userId);
+            return user;
+        }
+        catch (Exception ex)
+        {
+            throw; // Good practice
+        }
+    }
+}`
+            },
+            'sql-optimization': {
+                commit: "perf: Optimize database queries",
+                language: "sql",
+                code: `-- SQL Optimization Demo
+-- Problem: SELECT * retrieves unnecessary data
+SELECT * FROM users u
+JOIN orders o ON u.id = o.user_id
+WHERE u.created_date > '2023-01-01';
+
+-- Problem: ORDER BY RAND() is extremely slow
+SELECT * FROM products 
+ORDER BY RAND() 
+LIMIT 10;
+
+-- Problem: Incorrect NULL comparison
+SELECT * FROM users 
+WHERE last_login = NULL;`
+            },
+            'mixed-languages': {
+                commit: "feat: Full-stack user management system",
+                language: "javascript",
+                code: `// Frontend JavaScript
+class UserManager {
+    displayUser(user) {
+        // XSS vulnerability
+        document.getElementById('user-info').innerHTML = 'Welcome ' + user.name;
+    }
+}
+
+// Backend PHP
+<?php
+$username = $_POST['username'];
+// SQL Injection vulnerability
+$query = "SELECT * FROM users WHERE username = '$username'";
+?>
+
+# Python Data Processing
+def process_users(users):
+    # Inefficient loop
+    for i in range(len(users)):
+        user = users[i]
+        print(user)
+
+-- SQL Database
+SELECT * FROM users 
+WHERE email = NULL;  -- Wrong NULL comparison`
+            }
+        };
+
+        // Initialize application
+        function init() {
+            setupEventListeners();
+            setupPlatformTabs();
+        }
+
+        function setupEventListeners() {
+            // File input handling
+            const fileInput = document.getElementById('file-input');
+            if (fileInput) {
+                fileInput.addEventListener('change', handleFileUpload);
+            }
+
+            // Platform tabs
+            document.querySelectorAll('.platform-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => switchPlatform(e.target.dataset.platform));
+            });
+
+            // Auto-detect language on code change
+            const codeTextarea = document.getElementById('codeChanges');
+            if (codeTextarea) {
+                codeTextarea.addEventListener('input', function() {
+                    currentCode = this.value;
+                    if (document.getElementById('language').value === 'auto') {
+                        autoDetectLanguage(this.value);
+                    }
+                });
+            }
+        }
+
+        function setupPlatformTabs() {
+            const tabs = document.querySelectorAll('.platform-tab');
+            const panels = document.querySelectorAll('.platform-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const platform = tab.dataset.platform;
+                    
+                    // Update active tab
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Update active panel
+                    panels.forEach(p => p.classList.remove('active'));
+                    const targetPanel = document.getElementById(`${platform}-panel`);
+                    if (targetPanel) {
+                        targetPanel.classList.add('active');
+                    }
+                    
+                    currentPlatform = platform;
+                });
+            });
+        }
+
+        function switchPlatform(platform) {
+            currentPlatform = platform;
+            document.querySelectorAll('.platform-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`[data-platform="${platform}"]`).classList.add('active');
+            
+            document.querySelectorAll('.platform-content').forEach(panel => {
+                panel.classList.remove('active');
+            });
+            document.getElementById(`${platform}-panel`).classList.add('active');
+        }
+
+        function autoDetectLanguage(code) {
+            const scores = {};
+            
+            // Score each language based on pattern matches
+            Object.keys(languageDetection).forEach(lang => {
+                scores[lang] = 0;
+                languageDetection[lang].forEach(pattern => {
+                    const matches = code.match(pattern);
+                    if (matches) {
+                        scores[lang] += matches.length;
+                    }
+                });
+            });
+            
+            // Find the language with highest score
+            const detectedLang = Object.keys(scores).reduce((a, b) => 
+                scores[a] > scores[b] ? a : b
+            );
+            
+            if (scores[detectedLang] > 0) {
+                const languageSelect = document.getElementById('language');
+                languageSelect.value = detectedLang;
+                
+                // Show detection feedback
+                showLanguageDetection(detectedLang, scores[detectedLang]);
+            }
+        }
+
+        function showLanguageDetection(language, confidence) {
+            const status = document.getElementById('ai-status');
+            status.innerHTML = `
+                <span>🤖</span>
+                <span>AI Analysis: ${language.charAt(0).toUpperCase() + language.slice(1)} detected (confidence: ${confidence})</span>
+            `;
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            if (files.length === 0) return;
+
+            let combinedCode = '';
+            let fileCount = 0;
+            
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const content = e.target.result;
+                    const fileName = file.name;
+                    
+                    combinedCode += `// File: ${fileName}\n${content}\n\n`;
+                    fileCount++;
+                    
+                    if (fileCount === files.length) {
+                        document.getElementById('codeChanges').value = combinedCode;
+                        document.getElementById('commitMessage').value = `Analysis of ${files.length} file(s): ${Array.from(files).map(f => f.name).join(', ')}`;
+                        currentCode = combinedCode;
+                        
+                        // Auto-detect language
+                        if (document.getElementById('language').value === 'auto') {
+                            autoDetectLanguage(combinedCode);
+                        }
+                    }
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        function loadDemo(demoType) {
+            const demo = demos[demoType];
+            if (!demo) {
+                showError(`Demo "${demoType}" not found`);
+                return;
+            }
+
+            document.getElementById('commitMessage').value = demo.commit;
+            document.getElementById('codeChanges').value = demo.code;
+            document.getElementById('language').value = demo.language;
+            
+            currentCode = demo.code;
+            hideError();
+
+            // Scroll to code area
+            document.getElementById('codeChanges').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center' 
+            });
+        }
+
+        async function analyzeCode() {
+            if (isAnalyzing) return;
+
+            const commitMessage = document.getElementById('commitMessage').value.trim();
+            const codeChanges = document.getElementById('codeChanges').value.trim();
+            let language = document.getElementById('language').value;
+
+            // Validation
+            if (!codeChanges) {
+                showError('Please provide code to analyze');
+                document.getElementById('codeChanges').focus();
+                return;
+            }
+
+            if (codeChanges.length < 20) {
+                showError('Code seems too short for meaningful analysis');
+                return;
+            }
+
+            hideError();
+
+            // Auto-detect language if set to auto
+            if (language === 'auto') {
+                language = detectPrimaryLanguage(codeChanges);
+                document.getElementById('language').value = language;
+            }
+
+            // Show loading state
+            isAnalyzing = true;
+            const btn = document.querySelector('.analyze-btn');
+            const spinner = btn.querySelector('.spinner');
+            const span = btn.querySelector('span');
+            
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            span.textContent = 'Analyzing code...';
+
+            try {
+                // Simulate analysis time
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                
+                // Perform multi-language analysis
+                const analysis = await performMultiLanguageAnalysis(commitMessage, codeChanges, language);
+                currentAnalysis = analysis;
+                
+                // Display results
+                displayAnalysisResults(analysis);
+                
+                // Generate and display AI suggestions
+                const suggestions = generateAISuggestions(analysis);
+                displayAISuggestions(suggestions);
+                
+                showNotification('Code analysis completed successfully!', 'success');
+                
+            } catch (error) {
+                showError(`Analysis failed: ${error.message}`);
+                showNotification('Analysis failed. Please try again.', 'error');
+            } finally {
+                isAnalyzing = false;
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                span.textContent = '🚀 Analyze Code';
+            }
+        }
+
+        function detectPrimaryLanguage(code) {
+            const scores = {};
+            
+            Object.keys(languageDetection).forEach(lang => {
+                scores[lang] = 0;
+                languageDetection[lang].forEach(pattern => {
+                    const matches = code.match(pattern) || [];
+                    scores[lang] += matches.length;
+                });
+            });
+
+            // Find language with highest score
+            const sortedLanguages = Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+            const topLanguage = sortedLanguages[0];
+            
+            return scores[topLanguage] > 0 ? topLanguage : 'javascript';
+        }
+
+        async function performMultiLanguageAnalysis(commitMessage, code, primaryLanguage) {
+            const analysis = {
+                timestamp: new Date().toISOString(),
+                primaryLanguage,
+                detectedLanguages: [],
+                commitMessage,
+                codeLength: code.length,
+                issues: [],
+                score: 85,
+                suggestions: []
+            };
+
+            // Detect all languages present in the code
+            Object.keys(languageDetection).forEach(lang => {
+                const score = languageDetection[lang].reduce((acc, pattern) => {
+                    const matches = code.match(pattern) || [];
+                    return acc + matches.length;
+                }, 0);
+                
+                if (score > 0) {
+                    analysis.detectedLanguages.push({ language: lang, confidence: score });
+                }
+            });
+
+            // Sort by confidence
+            analysis.detectedLanguages.sort((a, b) => b.confidence - a.confidence);
+
+            // If no languages detected, add primary language
+            if (analysis.detectedLanguages.length === 0) {
+                analysis.detectedLanguages.push({ language: primaryLanguage, confidence: 1 });
+            }
+
+            // Analyze each detected language
+            for (const langInfo of analysis.detectedLanguages) {
+                const patterns = languagePatterns[langInfo.language];
+                if (patterns) {
+                    await analyzePatternsForLanguage(code, langInfo.language, patterns, analysis);
+                }
+            }
+
+            // Calculate final score
+            analysis.score = Math.max(0, Math.min(100, analysis.score));
+            
+            // Add language-specific suggestions
+            analysis.suggestions = generateLanguageSpecificSuggestions(analysis);
+
+            return analysis;
+        }
+
+        async function analyzePatternsForLanguage(code, language, patterns, analysis) {
+            const codeLines = code.split('\n');
+            
+            Object.keys(patterns).forEach(category => {
+                patterns[category].forEach(rule => {
+                    const matches = [...code.matchAll(rule.pattern)];
+                    matches.forEach(match => {
+                        const lineNumber = findLineNumber(code, match.index);
+                        const contextLines = getCodeContext(codeLines, lineNumber, 2);
+                        
+                        analysis.issues.push({
+                            language,
+                            severity: rule.severity,
+                            title: rule.title,
+                            description: rule.description,
+                            suggestion: rule.suggestion,
+                            category,
+                            line: lineNumber,
+                            code: match[0],
+                            context: contextLines,
+                            pattern: rule.pattern.source
+                        });
+                        
+                        analysis.score += rule.score;
+                    });
+                });
+            });
+        }
+
+        function findLineNumber(code, index) {
+            return code.substring(0, index).split('\n').length;
+        }
+
+        function getCodeContext(codeLines, lineNumber, contextSize = 2) {
+            const startLine = Math.max(0, lineNumber - contextSize - 1);
+            const endLine = Math.min(codeLines.length, lineNumber + contextSize);
+            
+            return codeLines.slice(startLine, endLine).map((line, index) => ({
+                number: startLine + index + 1,
+                content: line,
+                isError: startLine + index + 1 === lineNumber
+            }));
+        }
+
+        function generateLanguageSpecificSuggestions(analysis) {
+            const suggestions = [];
+            
+            // Group issues by severity and category
+            const criticalIssues = analysis.issues.filter(i => i.severity === 'critical');
+            const highIssues = analysis.issues.filter(i => i.severity === 'high');
+            
+            // Generate fix suggestions for critical issues
+            criticalIssues.forEach(issue => {
+                suggestions.push({
+                    type: 'Security Fix',
+                    title: `Fix ${issue.title}`,
+                    description: issue.suggestion,
+                    language: issue.language,
+                    priority: 'critical',
+                    autoFixAvailable: true
+                });
+            });
+
+            // Generate improvement suggestions
+            if (analysis.detectedLanguages.length > 1) {
+                suggestions.push({
+                    type: 'Multi-Language',
+                    title: 'Multi-language codebase detected',
+                    description: `Consider separating concerns: ${analysis.detectedLanguages.map(l => l.language).join(', ')}`,
+                    priority: 'medium',
+                    autoFixAvailable: false
+                });
+            }
+
+            return suggestions;
+        }
+
+        function generateAISuggestions(analysis) {
+            return analysis.suggestions.map(suggestion => ({
+                id: `suggestion_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                ...suggestion,
+                confidence: 0.85 + Math.random() * 0.1
+            }));
+        }
+
+        function displayAnalysisResults(analysis) {
+            const resultsDiv = document.getElementById('results');
+            const summaryDiv = document.getElementById('summary');
+            const issuesDiv = document.getElementById('issues');
+
+            // Generate summary
+            const severityCounts = {
+                critical: analysis.issues.filter(i => i.severity === 'critical').length,
+                high: analysis.issues.filter(i => i.severity === 'high').length,
+                medium: analysis.issues.filter(i => i.severity === 'medium').length,
+                low: analysis.issues.filter(i => i.severity === 'low').length
+            };
+
+            const languageCount = analysis.detectedLanguages.length;
+            let scoreColor = analysis.score >= 80 ? '#16a34a' : 
+                           analysis.score >= 60 ? '#ca8a04' : 
+                           analysis.score >= 40 ? '#d97706' : '#dc2626';
+
+            summaryDiv.innerHTML = `
+                <div class="summary-header">
+                    <div class="summary-title">Multi-Language Analysis Results</div>
+                    <div class="score-display">
+                        <div class="score-number" style="color: ${scoreColor};">${analysis.score}</div>
+                        <div class="score-label">Quality Score</div>
+                    </div>
+                </div>
+                <div class="summary-badges">
+                    <span class="badge" style="background: var(--primary-color); color: white;">
+                        🌐 ${languageCount} Language${languageCount !== 1 ? 's' : ''}
+                    </span>
+                    ${severityCounts.critical > 0 ? `<span class="badge critical">⚠️ ${severityCounts.critical} Critical</span>` : ''}
+                    ${severityCounts.high > 0 ? `<span class="badge high">🔥 ${severityCounts.high} High</span>` : ''}
+                    ${severityCounts.medium > 0 ? `<span class="badge medium">⚡ ${severityCounts.medium} Medium</span>` : ''}
+                    ${severityCounts.low > 0 ? `<span class="badge low">💡 ${severityCounts.low} Low</span>` : ''}
+                    <span class="badge" style="background: var(--copilot-color); color: white;">🤖 AI Enhanced</span>
+                </div>
+                <div style="margin-top: 1rem; font-size: 0.9rem; opacity: 0.9;">
+                    <strong>Detected Languages:</strong> 
+                    ${analysis.detectedLanguages.map(l => 
+                        `${l.language.charAt(0).toUpperCase() + l.language.slice(1)} (${l.confidence})`
+                    ).join(', ')}
+                </div>
+            `;
+
+            // Display issues
+            if (analysis.issues.length === 0) {
+                issuesDiv.innerHTML = `
+                    <div class="no-issues">
+                        <div class="no-issues-icon">✅</div>
+                        <h3>No Issues Found!</h3>
+                        <p>Your ${languageCount > 1 ? 'multi-language' : analysis.primaryLanguage} code looks excellent!</p>
+                        <p>🤖 AI analysis complete - keep up the great work!</p>
+                    </div>
+                `;
+            } else {
+                issuesDiv.innerHTML = analysis.issues.map((issue, index) => `
+                    <div class="issue-card ${issue.severity}" id="issue-${index}">
+                        <div class="issue-header">
+                            <div class="issue-title">${issue.title}</div>
+                            <div class="issue-meta">
+                                <span class="badge" style="background: var(--secondary-color); color: white; font-size: 0.7rem;">
+                                    ${issue.language.toUpperCase()}
+                                </span>
+                                <span class="badge ${issue.severity}">
+                                    ${getSeverityIcon(issue.severity)} ${issue.severity}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="issue-description">${issue.description}</div>
+                        <div class="code-block">
+                            ${renderCodeContext(issue.context)}
+                        </div>
+                        <div class="suggestion">
+                            <div class="suggestion-title">💡 AI Suggestion:</div>
+                            <div>${issue.suggestion}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function getSeverityIcon(severity) {
+            const icons = {
+                critical: '⚠️',
+                high: '🔥', 
+                medium: '⚡',
+                low: '💡'
+            };
+            return icons[severity] || '❓';
+        }
+
+        function renderCodeContext(context) {
+            return context.map(line => `
+                <div class="code-line ${line.isError ? 'error' : ''}">
+                    <span class="line-number">${line.number}</span>
+                    <code>${escapeHtml(line.content)}</code>
+                </div>
+            `).join('');
+        }
+
+        function displayAISuggestions(suggestions) {
+            if (suggestions.length === 0) return;
+
+            const container = document.getElementById('copilot-suggestions');
+            const list = document.getElementById('suggestions-list');
+            
+            list.innerHTML = suggestions.map(suggestion => `
+                <div class="suggestion-item" id="suggestion-${suggestion.id}">
+                    <div class="suggestion-header">
+                        <strong>${suggestion.title}</strong>
+                        <span class="suggestion-type">${suggestion.type}</span>
+                    </div>
+                    <div style="margin: 0.5rem 0;">
+                        ${suggestion.description}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-secondary);">
+                        <span>
+                            ${suggestion.language ? `Language: ${suggestion.language}` : ''} 
+                            • Confidence: ${Math.round(suggestion.confidence * 100)}%
+                            • Priority: ${suggestion.priority}
+                        </span>
+                        ${suggestion.autoFixAvailable ? `
+                            <button class="apply-suggestion-btn" onclick="applyAISuggestion('${suggestion.id}')">
+                                Apply Fix
+                            </button>
+                        ` : '<span style="color: var(--text-secondary);">Manual fix required</span>'}
+                    </div>
+                </div>
+            `).join('');
+
+            container.style.display = 'block';
+        }
+
+        function applyAISuggestion(suggestionId) {
+            const button = document.querySelector(`#suggestion-${suggestionId} .apply-suggestion-btn`);
+            if (button) {
+                button.textContent = '✅ Applied';
+                button.disabled = true;
+                button.classList.add('applied');
+                
+                showNotification('AI suggestion applied successfully!', 'success');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 4000);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            errorDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

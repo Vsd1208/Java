@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Debugger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            color: #4a5568;
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            text-align: center;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .panel h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .code-input {
+            flex: 1;
+            min-height: 300px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            min-height: 280px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+            transform: translateY(-1px);
+        }
+
+        .analysis-results {
+            flex: 1;
+            min-height: 300px;
+        }
+
+        .result-item {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .result-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .error {
+            border-left-color: #e53e3e;
+        }
+
+        .warning {
+            border-left-color: #d69e2e;
+        }
+
+        .suggestion {
+            border-left-color: #38a169;
+        }
+
+        .result-type {
+            font-weight: bold;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .error .result-type {
+            color: #e53e3e;
+        }
+
+        .warning .result-type {
+            color: #d69e2e;
+        }
+
+        .suggestion .result-type {
+            color: #38a169;
+        }
+
+        .result-message {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Code Debugger</h1>
+            <p>Intelligent Java code analysis with AI-powered debugging suggestions</p>
+        </div>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="panel code-input">
+                    <h3>📝 Java Code Input</h3>
+                    <textarea id="codeInput" placeholder="Paste your Java code here...">public class Example {
+    public static void main(String[] args) {
+        int x = 10;
+        int y = 0;
+        int result = x / y; // Potential division by zero
+        System.out.println("Result: " + result);
+        
+        String str = null;
+        System.out.println(str.length()); // Null pointer exception
+        
+        int[] arr = {1, 2, 3};
+        System.out.println(arr[5]); // Array index out of bounds
+    }
+}</textarea>
+                </div>
+
+                <div class="panel">
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="analyzeCode()">
+                            🔍 Analyze Code
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearCode()">
+                            🗑️ Clear
+                        </button>
+                        <button class="btn btn-secondary" onclick="loadSample()">
+                            📄 Load Sample
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="panel analysis-results">
+                    <h3>🔬 Analysis Results</h3>
+                    <div id="results">
+                        <div class="loading" id="loading">
+                            <div class="spinner"></div>
+                            <p>AI is analyzing your code...</p>
+                        </div>
+                        <div id="resultsContent">
+                            <p style="color: #666; text-align: center; padding: 40px;">
+                                Click "Analyze Code" to start debugging your Java code with AI assistance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>📊 Code Statistics</h3>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="linesCount">0</div>
+                            <div class="stat-label">Lines</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="errorsCount">0</div>
+                            <div class="stat-label">Issues</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="suggestionsCount">0</div>
+                            <div class="stat-label">Suggestions</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // AI Debugging Rules and Patterns
+        const debuggingRules = {
+            syntax: [
+                {
+                    pattern: /;\s*}/g,
+                    type: 'error',
+                    message: 'Potential syntax error: Semicolon before closing brace',
+                    suggestion: 'Remove the semicolon before the closing brace'
+                },
+                {
+                    pattern: /\{\s*;/g,
+                    type: 'error',
+                    message: 'Syntax error: Semicolon after opening brace',
+                    suggestion: 'Remove the semicolon after the opening brace'
+                }
+            ],
+
+            nullPointer: [
+                {
+                    pattern: /(\w+)\s*=\s*null;[\s\S]*?\1\.\w+/g,
+                    type: 'error',
+                    message: 'Potential NullPointerException detected',
+                    suggestion: 'Add null check before using the variable'
+                },
+                {
+                    pattern: /\.length\(\)\s*;/g,
+                    type: 'warning',
+                    message: 'Calling length() on potentially null string',
+                    suggestion: 'Add null check: if (str != null) { ... }'
+                }
+            ],
+
+            divisionByZero: [
+                {
+                    pattern: /\/\s*0\s*[;\)]/g,
+                    type: 'error',
+                    message: 'Division by zero detected',
+                    suggestion: 'Add condition to check divisor is not zero'
+                },
+                {
+                    pattern: /\/\s*(\w+)/g,
+                    type: 'warning',
+                    message: 'Potential division by zero if variable is 0',
+                    suggestion: 'Add check: if (divisor != 0) before division'
+                }
+            ],
+
+            arrayBounds: [
+                {
+                    pattern: /\[\s*(\d+)\s*\]/g,
+                    type: 'warning',
+                    message: 'Hard-coded array index may cause IndexOutOfBoundsException',
+                    suggestion: 'Check array length before accessing: if (index < array.length)'
+                }
+            ],
+
+            bestPractices: [
+                {
+                    pattern: /System\.out\.print/g,
+                    type: 'suggestion',
+                    message: 'Consider using logging framework instead of System.out.print',
+                    suggestion: 'Use Logger for better debugging: Logger.info(message)'
+                },
+                {
+                    pattern: /public\s+class\s+(\w+)/g,
+                    type: 'suggestion',
+                    message: 'Class detected - ensure proper encapsulation',
+                    suggestion: 'Make fields private and provide getter/setter methods'
+                }
+            ],
+
+            performance: [
+                {
+                    pattern: /\+\s*"[^"]*"\s*\+/g,
+                    type: 'suggestion',
+                    message: 'String concatenation in loop may impact performance',
+                    suggestion: 'Consider using StringBuilder for multiple concatenations'
+                }
+            ]
+        };
+
+        // AI Analysis Engine
+        function analyzeCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            if (!code) {
+                alert('Please enter some Java code to analyze.');
+                return;
+            }
+
+            showLoading();
+
+            // Simulate AI processing time
+            setTimeout(() => {
+                const results = performAIAnalysis(code);
+                displayResults(results);
+                updateStats(code, results);
+                hideLoading();
+            }, 1500);
+        }
+
+        function performAIAnalysis(code) {
+            const results = [];
+
+            // Apply all debugging rules
+            Object.keys(debuggingRules).forEach(category => {
+                debuggingRules[category].forEach(rule => {
+                    const matches = code.match(rule.pattern);
+                    if (matches) {
+                        results.push({
+                            type: rule.type,
+                            message: rule.message,
+                            suggestion: rule.suggestion,
+                            category: category,
+                            line: getLineNumber(code, matches[0])
+                        });
+                    }
+                });
+            });
+
+            // Additional AI-like analysis
+            results.push(...analyzeCodeStructure(code));
+            results.push(...analyzeVariableUsage(code));
+
+            return results;
+        }
+
+        function analyzeCodeStructure(code) {
+            const results = [];
+
+            // Check for main method
+            if (!code.includes('public static void main')) {
+                results.push({
+                    type: 'warning',
+                    message: 'No main method detected',
+                    suggestion: 'Add main method for program execution',
+                    category: 'structure'
+                });
+            }
+
+            // Check for proper imports
+            if (code.includes('Scanner') && !code.includes('import java.util.Scanner')) {
+                results.push({
+                    type: 'error',
+                    message: 'Scanner used without proper import',
+                    suggestion: 'Add: import java.util.Scanner;',
+                    category: 'imports'
+                });
+            }
+
+            return results;
+        }
+
+        function analyzeVariableUsage(code) {
+            const results = [];
+
+            // Find unused variables (simplified)
+            const variableDeclarations = code.match(/(?:int|String|double|float|boolean)\s+(\w+)/g);
+            if (variableDeclarations) {
+                variableDeclarations.forEach(decl => {
+                    const varName = decl.split(/\s+/).pop();
+                    const usageCount = (code.match(new RegExp('\\b' + varName + '\\b', 'g')) || []).length;
+                    if (usageCount === 1) {
+                        results.push({
+                            type: 'warning',
+                            message: `Variable '${varName}' declared but never used`,
+                            suggestion: 'Remove unused variable or implement its usage',
+                            category: 'optimization'
+                        });
+                    }
+                });
+            }
+
+            return results;
+        }
+
+        function getLineNumber(code, match) {
+            const index = code.indexOf(match);
+            return code.substring(0, index).split('\n').length;
+        }
+
+        function displayResults(results) {
+            const resultsContent = document.getElementById('resultsContent');
+
+            if (results.length === 0) {
+                resultsContent.innerHTML = `
+                    <div class="result-item suggestion">
+                        <div class="result-type">✅ Success</div>
+                        <div class="result-message">No issues detected! Your code looks good.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            results.forEach(result => {
+                const icon = result.type === 'error' ? '❌' :
+                    result.type === 'warning' ? '⚠️' : '💡';
+
+                html += `
+                    <div class="result-item ${result.type}">
+                        <div class="result-type">${icon} ${result.type.toUpperCase()}</div>
+                        <div class="result-message">
+                            <strong>${result.message}</strong><br>
+                            <em>Suggestion: ${result.suggestion}</em>
+                        </div>
+                    </div>
+                `;
+            });
+
+            resultsContent.innerHTML = html;
+        }
+
+        function updateStats(code, results) {
+            const lines = code.split('\n').length;
+            const errors = results.filter(r => r.type === 'error' || r.type === 'warning').length;
+            const suggestions = results.filter(r => r.type === 'suggestion').length;
+
+            document.getElementById('linesCount').textContent = lines;
+            document.getElementById('errorsCount').textContent = errors;
+            document.getElementById('suggestionsCount').textContent = suggestions;
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('resultsContent').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+            document.getElementById('resultsContent').style.display = 'block';
+        }
+
+        function clearCode() {
+            document.getElementById('codeInput').value = '';
+            document.getElementById('resultsContent').innerHTML = `
+                <p style="color: #666; text-align: center; padding: 40px;">
+                    Click "Analyze Code" to start debugging your Java code with AI assistance.
+                </p>
+            `;
+            updateStats('', []);
+        }
+
+        function loadSample() {
+            const sampleCode = `public class BuggyExample {
+    public static void main(String[] args) {
+        // Division by zero error
+        int a = 10;
+        int b = 0;
+        int result = a / b;
+        
+        // Null pointer exception
+        String message = null;
+        System.out.println(message.toUpperCase());
+        
+        // Array index out of bounds
+        int[] numbers = {1, 2, 3, 4, 5};
+        System.out.println(numbers[10]);
+        
+        // Unused variable
+        double unusedVariable = 3.14;
+        
+        // Poor string concatenation
+        String output = "";
+        for (int i = 0; i < 1000; i++) {
+            output = output + "Number: " + i + " ";
+        }
+        
+        System.out.println("Program completed");
+    }
+}`;
+            document.getElementById('codeInput').value = sampleCode;
+        }
+
+        // Initialize stats on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            updateStats('', []);
+        });
+    </script>
+</body>
+
+</html>

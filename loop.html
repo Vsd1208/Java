@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Loop Example</title>
+</head>
+
+<body>
+    <ul id="myList"></ul>
+
+    <script>
+        const fruits = ["Apple", "Banana", "Cherry"];
+        const list = document.getElementById("myList");
+
+        for (let i = 0; i < fruits.length; i++) {
+            const li = document.createElement("li"); // create <li> element
+            li.textContent = fruits[i];             // set text
+            list.appendChild(li);                   // add to <ul>
+        }
+    </script>
+</body>
+
+</html>

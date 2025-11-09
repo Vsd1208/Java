@@ -1,0 +1,347 @@
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Code Debugger</h1>
+            <p>Intelligent Java code analysis with AI-powered debugging suggestions</p>
+        </div>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="panel code-input">
+                    <h3>📝 Java Code Input</h3>
+                    <textarea id="codeInput" placeholder="Paste your Java code here...">public class Example {
+    public static void main(String[] args) {
+        int x = 10;
+        int y = 0;
+        int result = x / y; // Potential division by zero
+        System.out.println("Result: " + result);
+        
+        String str = null;
+        System.out.println(str.length()); // Null pointer exception
+        
+        int[] arr = {1, 2, 3};
+        System.out.println(arr[5]); // Array index out of bounds
+    }
+}</textarea>
+                </div>
+
+                <div class="panel">
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="analyzeCode()">
+                            🔍 Analyze Code
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearCode()">
+                            🗑️ Clear
+                        </button>
+                        <button class="btn btn-secondary" onclick="loadSample()">
+                            📄 Load Sample
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="panel analysis-results">
+                    <h3>🔬 Analysis Results</h3>
+                    <div id="results">
+                        <div class="loading" id="loading">
+                            <div class="spinner"></div>
+                            <p>AI is analyzing your code...</p>
+                        </div>
+                        <div id="resultsContent">
+                            <p style="color: #666; text-align: center; padding: 40px;">
+                                Click "Analyze Code" to start debugging your Java code with AI assistance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>📊 Code Statistics</h3>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="linesCount">0</div>
+                            <div class="stat-label">Lines</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="errorsCount">0</div>
+                            <div class="stat-label">Issues</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="suggestionsCount">0</div>
+                            <div class="stat-label">Suggestions</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // AI Debugging Rules and Patterns
+        const debuggingRules = {
+            syntax: [
+                {
+                    pattern: /;\s*}/g,
+                    type: 'error',
+                    message: 'Potential syntax error: Semicolon before closing brace',
+                    suggestion: 'Remove the semicolon before the closing brace'
+                },
+                {
+                    pattern: /\{\s*;/g,
+                    type: 'error',
+                    message: 'Syntax error: Semicolon after opening brace',
+                    suggestion: 'Remove the semicolon after the opening brace'
+                }
+            ],
+
+            nullPointer: [
+                {
+                    pattern: /(\w+)\s*=\s*null;[\s\S]*?\1\.\w+/g,
+                    type: 'error',
+                    message: 'Potential NullPointerException detected',
+                    suggestion: 'Add null check before using the variable'
+                },
+                {
+                    pattern: /\.length\(\)\s*;/g,
+                    type: 'warning',
+                    message: 'Calling length() on potentially null string',
+                    suggestion: 'Add null check: if (str != null) { ... }'
+                }
+            ],
+
+            divisionByZero: [
+                {
+                    pattern: /\/\s*0\s*[;\)]/g,
+                    type: 'error',
+                    message: 'Division by zero detected',
+                    suggestion: 'Add condition to check divisor is not zero'
+                },
+                {
+                    pattern: /\/\s*(\w+)/g,
+                    type: 'warning',
+                    message: 'Potential division by zero if variable is 0',
+                    suggestion: 'Add check: if (divisor != 0) before division'
+                }
+            ],
+
+            arrayBounds: [
+                {
+                    pattern: /\[\s*(\d+)\s*\]/g,
+                    type: 'warning',
+                    message: 'Hard-coded array index may cause IndexOutOfBoundsException',
+                    suggestion: 'Check array length before accessing: if (index < array.length)'
+                }
+            ],
+
+            bestPractices: [
+                {
+                    pattern: /System\.out\.print/g,
+                    type: 'suggestion',
+                    message: 'Consider using logging framework instead of System.out.print',
+                    suggestion: 'Use Logger for better debugging: Logger.info(message)'
+                },
+                {
+                    pattern: /public\s+class\s+(\w+)/g,
+                    type: 'suggestion',
+                    message: 'Class detected - ensure proper encapsulation',
+                    suggestion: 'Make fields private and provide getter/setter methods'
+                }
+            ],
+
+            performance: [
+                {
+                    pattern: /\+\s*"[^"]*"\s*\+/g,
+                    type: 'suggestion',
+                    message: 'String concatenation in loop may impact performance',
+                    suggestion: 'Consider using StringBuilder for multiple concatenations'
+                }
+            ]
+        };
+        function analyzeCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            if (!code) {
+                alert('Please enter some Java code to analyze.');
+                return;
+            }
+
+            showLoading();
+            setTimeout(() => {
+                const results = performAIAnalysis(code);
+                displayResults(results);
+                updateStats(code, results);
+                hideLoading();
+            }, 1500);
+        }
+
+        function performAIAnalysis(code) {
+            const results = [];
+            Object.keys(debuggingRules).forEach(category => {
+                debuggingRules[category].forEach(rule => {
+                    const matches = code.match(rule.pattern);
+                    if (matches) {
+                        results.push({
+                            type: rule.type,
+                            message: rule.message,
+                            suggestion: rule.suggestion,
+                            category: category,
+                            line: getLineNumber(code, matches[0])
+                        });
+                    }
+                });
+            });
+            results.push(...analyzeCodeStructure(code));
+            results.push(...analyzeVariableUsage(code));
+
+            return results;
+        }
+
+        function analyzeCodeStructure(code) {
+            const results = [];
+
+            // Check for main method
+            if (!code.includes('public static void main')) {
+                results.push({
+                    type: 'warning',
+                    message: 'No main method detected',
+                    suggestion: 'Add main method for program execution',
+                    category: 'structure'
+                });
+            }
+            if (code.includes('Scanner') && !code.includes('import java.util.Scanner')) {
+                results.push({
+                    type: 'error',
+                    message: 'Scanner used without proper import',
+                    suggestion: 'Add: import java.util.Scanner;',
+                    category: 'imports'
+                });
+            }
+
+            return results;
+        }
+
+        function analyzeVariableUsage(code) {
+            const results = [];
+            const variableDeclarations = code.match(/(?:int|String|double|float|boolean)\s+(\w+)/g);
+            if (variableDeclarations) {
+                variableDeclarations.forEach(decl => {
+                    const varName = decl.split(/\s+/).pop();
+                    const usageCount = (code.match(new RegExp('\\b' + varName + '\\b', 'g')) || []).length;
+                    if (usageCount === 1) {
+                        results.push({
+                            type: 'warning',
+                            message: `Variable '${varName}' declared but never used`,
+                            suggestion: 'Remove unused variable or implement its usage',
+                            category: 'optimization'
+                        });
+                    }
+                });
+            }
+
+            return results;
+        }
+
+        function getLineNumber(code, match) {
+            const index = code.indexOf(match);
+            return code.substring(0, index).split('\n').length;
+        }
+
+        function displayResults(results) {
+            const resultsContent = document.getElementById('resultsContent');
+
+            if (results.length === 0) {
+                resultsContent.innerHTML = `
+                    <div class="result-item suggestion">
+                        <div class="result-type">✅ Success</div>
+                        <div class="result-message">No issues detected! Your code looks good.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            results.forEach(result => {
+                const icon = result.type === 'error' ? '❌' :
+                    result.type === 'warning' ? '⚠️' : '💡';
+
+                html += `
+                    <div class="result-item ${result.type}">
+                        <div class="result-type">${icon} ${result.type.toUpperCase()}</div>
+                        <div class="result-message">
+                            <strong>${result.message}</strong><br>
+                            <em>Suggestion: ${result.suggestion}</em>
+                        </div>
+                    </div>
+                `;
+            });
+
+            resultsContent.innerHTML = html;
+        }
+
+        function updateStats(code, results) {
+            const lines = code.split('\n').length;
+            const errors = results.filter(r => r.type === 'error' || r.type === 'warning').length;
+            const suggestions = results.filter(r => r.type === 'suggestion').length;
+
+            document.getElementById('linesCount').textContent = lines;
+            document.getElementById('errorsCount').textContent = errors;
+            document.getElementById('suggestionsCount').textContent = suggestions;
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('resultsContent').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+            document.getElementById('resultsContent').style.display = 'block';
+        }
+
+        function clearCode() {
+            document.getElementById('codeInput').value = '';
+            document.getElementById('resultsContent').innerHTML = `
+                <p style="color: #666; text-align: center; padding: 40px;">
+                    Click "Analyze Code" to start debugging your Java code with AI assistance.
+                </p>
+            `;
+            updateStats('', []);
+        }
+
+        function loadSample() {
+            const sampleCode = `public class BuggyExample {
+    public static void main(String[] args) {
+        // Division by zero error
+        int a = 10;
+        int b = 0;
+        int result = a / b;
+        
+        // Null pointer exception
+        String message = null;
+        System.out.println(message.toUpperCase());
+        
+        // Array index out of bounds
+        int[] numbers = {1, 2, 3, 4, 5};
+        System.out.println(numbers[10]);
+        
+        // Unused variable
+        double unusedVariable = 3.14;
+        
+        // Poor string concatenation
+        String output = "";
+        for (int i = 0; i < 1000; i++) {
+            output = output + "Number: " + i + " ";
+        }
+        
+        System.out.println("Program completed");
+    }
+}`;
+            document.getElementById('codeInput').value = sampleCode;
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            updateStats('', []);
+        });
+    </script>
+</body>
+
+</html>

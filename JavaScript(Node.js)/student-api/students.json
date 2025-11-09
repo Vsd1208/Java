@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "name": "Alice",
+    "course": "CSE",
+    "year": 2
+  },
+  {
+    "id": 2,
+    "name": "Bob",
+    "course": "IT",
+    "year": 1
+  }
+]
